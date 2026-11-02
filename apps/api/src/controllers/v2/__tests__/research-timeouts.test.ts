@@ -196,3 +196,45 @@ describe("research upstream timeouts", () => {
     expect(res.end).toHaveBeenCalled();
   });
 });
+
+describe("paper search sort", () => {
+  it("forwards sort=date_desc upstream", async () => {
+    await callRoute(createResearchRouter(), "/papers", {
+      query: "graph databases",
+      sort: "date_desc",
+    });
+
+    expect(mocks.fetchResearchUpstream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/v2/research/papers",
+        params: expect.objectContaining({
+          query: "graph databases",
+          sort: "date_desc",
+        }),
+        queryKeys: expect.arrayContaining(["sort"]),
+      }),
+    );
+  });
+
+  it("refuses an unknown sort with 400 and does not call upstream", async () => {
+    const res = await callRoute(createResearchRouter(), "/papers", {
+      query: "graph databases",
+      sort: "oldest",
+    });
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: false,
+        error: "Invalid query parameters",
+        details: expect.arrayContaining([
+          expect.objectContaining({
+            path: ["sort"],
+            code: "invalid_value",
+          }),
+        ]),
+      }),
+    );
+    expect(mocks.fetchResearchUpstream).not.toHaveBeenCalled();
+  });
+});
